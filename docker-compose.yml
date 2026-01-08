@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  # 1. Database Service (PostgreSQL)
+  db:
+    image: postgres:15-alpine
+    container_name: torent-db  # Nama container database
+    environment:
+      POSTGRES_USER: torent      # Username DB
+      POSTGRES_PASSWORD: password # Password DB
+      POSTGRES_DB: torent-db          # Nama Database
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # 2. Aplikasi Next.js Service
+  app:
+    build: .
+    container_name: torent-nextjs # Nama container aplikasi sesuai request
+    ports:
+      - "3000:3000"
+    environment:
+      # Koneksi ke DB menggunakan nama service 'db'
+      DATABASE_URL: postgres://torent:password@db:5432/torent-db
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      - db
+
+  # 3. pgAdmin Service (Interface Database di Browser)
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: torent-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@torent.com  # Email untuk login pgAdmin
+      PGADMIN_DEFAULT_PASSWORD: admin            # Password untuk login pgAdmin
+    ports:
+      - "5050:80"  # Akses lewat browser di localhost:5050
+    depends_on:
+      - db
+
+volumes:
+  postgres_data:
